@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Глава 2 (Часть 2) — ICQ 2000</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #010203; font-family: 'Courier New', monospace; color: #fff; user-select: none; }
+  #vhs { position: fixed; inset: 0; pointer-events: none; z-index: 10; background: radial-gradient(circle, transparent 45%, rgba(0,0,0,0.95) 100%); }
+  #sub { position: fixed; bottom: 38px; left: 50%; transform: translateX(-50%); background: rgba(4, 6, 9, 0.92); border: 1px solid #555; padding: 14px 28px; font-size: 20px; text-align: center; border-radius: 4px; z-index: 15; max-width: 85%; display: none; box-shadow: 0 12px 40px rgba(0,0,0,0.95); }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.4s; }
+  #replayBtn { position: fixed; bottom: 24px; right: 24px; padding: 12px 24px; font-size: 16px; font-family: inherit; font-weight: bold; background: #800000; color: #fff; border: 2px solid #ff3333; cursor: pointer; z-index: 30; display: none; }
+  #replayBtn:hover { background: #b30000; }
+</style>
+</head>
+<body>
+<div id="vhs"></div>
+<div id="fade"></div>
+<div id="sub"></div>
+<button id="replayBtn" onclick="location.reload()">↻ ПРОЙТИ ЗАНОВО</button>
+
+<script>
+  const base = ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.160.0'].join('/');
+  document.write('<scr' + 'ipt type="importmap">{"imports":{"three":"' + base + '/build/three.module.js"}}</scr' + 'ipt>');
+</script>
+<script type="module" src="chapter2_part2.js"></script>
+</body>
+</html>
