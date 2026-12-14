@@ -2,13 +2,21 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Глава 2 (Часть 2) — ICQ 2000</title>
+<title>Глава 2 (Часть 2) — Подъезд, ICQ 2000 и Скример</title>
 <style>
   body { margin: 0; overflow: hidden; background: #010203; font-family: 'Courier New', monospace; color: #fff; user-select: none; }
   #vhs { position: fixed; inset: 0; pointer-events: none; z-index: 10; background: radial-gradient(circle, transparent 45%, rgba(0,0,0,0.95) 100%); }
   #sub { position: fixed; bottom: 38px; left: 50%; transform: translateX(-50%); background: rgba(4, 6, 9, 0.92); border: 1px solid #555; padding: 14px 28px; font-size: 20px; text-align: center; border-radius: 4px; z-index: 15; max-width: 85%; display: none; box-shadow: 0 12px 40px rgba(0,0,0,0.95); }
-  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.4s; }
-  #replayBtn { position: fixed; bottom: 24px; right: 24px; padding: 12px 24px; font-size: 16px; font-family: inherit; font-weight: bold; background: #800000; color: #fff; border: 2px solid #ff3333; cursor: pointer; z-index: 30; display: none; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.35s; }
+  #screamerOverlay {
+    position: fixed; inset: 0; z-index: 28; display: none; background: #000;
+    align-items: center; justify-content: center; overflow: hidden;
+  }
+  #screamerImg {
+    width: 112%; height: 112%; object-fit: cover;
+    filter: contrast(1.35) saturate(1.2);
+  }
+  #replayBtn { position: fixed; bottom: 24px; right: 24px; padding: 12px 24px; font-size: 16px; font-family: inherit; font-weight: bold; background: #800000; color: #fff; border: 2px solid #ff3333; cursor: pointer; z-index: 35; display: none; }
   #replayBtn:hover { background: #b30000; }
 </style>
 </head>
@@ -16,6 +24,9 @@
 <div id="vhs"></div>
 <div id="fade"></div>
 <div id="sub"></div>
+<div id="screamerOverlay">
+  <img id="screamerImg" src="screamer.png" onerror="if(this.src.endsWith('png')) this.src='screamer.jpg';" alt="">
+</div>
 <button id="replayBtn" onclick="location.reload()">↻ ПРОЙТИ ЗАНОВО</button>
 
 <script>
