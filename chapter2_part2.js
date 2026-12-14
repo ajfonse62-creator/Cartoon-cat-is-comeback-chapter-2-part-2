@@ -33,6 +33,7 @@ moon.position.set(35, 65, 30); moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048);
 scene.add(moon);
 
+// Дорога и тротуары
 const roadTex = makeMatteTex('#1b1d21', '#111215', 20, 40);
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(360, 360),
@@ -48,6 +49,7 @@ for (let s = -12; s <= 12; s++) {
   scene.add(stripe);
 }
 
+// 1. НОЧНОЙ ГОРОД (2000 год) — дома вдоль улицы
 const cityGroup = new THREE.Group();
 const wallTex = makeMatteTex('#252930', '#181b20', 4, 8);
 const bldgMat = new THREE.MeshStandardMaterial({ map: wallTex, bumpMap: wallTex, bumpScale: 0.1, roughness: 0.92 });
@@ -55,9 +57,10 @@ const frameMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.
 const winLitMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
 const winDarkMat = new THREE.MeshStandardMaterial({ color: 0x0c1017, roughness: 0.8 });
 
-for (let i = 0; i < 16; i++) {
+for (let i = 0; i < 12; i++) {
   const side = i % 2 === 0 ? -1 : 1;
   const zPos = 55 - Math.floor(i / 2) * 8.5;
+  if (side === -1 && Math.abs(zPos - 14) < 6) continue; // оставляем место для дома с подъездом!
   const h = 11 + (i % 3) * 3.5;
 
   const curb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 8.5), curbMat);
@@ -93,51 +96,88 @@ for (let f = 0; f < 4; f++) {
   cityGroup.add(pole, arm, lamp);
 }
 scene.add(cityGroup);
-const room = new THREE.Group();
+
+// 2. ЖИЛОЙ ДОМ С ПОДЪЕЗДОМ, ЛЕСТНИЦЕЙ И КВАРТИРОЙ НА 2-М ЭТАЖЕ (слева от дороги, x = -11, z = 14)
+const aptBuilding = new THREE.Group();
+const concreteTex = makeMatteTex('#33383d', '#222529', 6, 6);
+const concreteMat = new THREE.MeshStandardMaterial({ map: concreteTex, bumpMap: concreteTex, bumpScale: 0.12, roughness: 0.92, side: THREE.DoubleSide });
+const stairsMat = new THREE.MeshStandardMaterial({ color: 0x454a50, roughness: 0.95 });
+
+// Фасад дома с входом в подъезд (x = -6.0 в мировых координатах, проём по центру z = 14)
+const facadeL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 12, 4.5), bldgMat); facadeL.position.set(5, 6, -3.25);
+const facadeR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 12, 4.5), bldgMat); facadeR.position.set(5, 6, 3.25);
+const facadeTop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9.2, 2.0), bldgMat); facadeTop.position.set(5, 7.4, 0);
+const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 2.6), curbMat); canopy.position.set(5.8, 2.9, 0);
+const porchLight = new THREE.PointLight(0xffcf70, 14, 12); porchLight.position.set(5.5, 2.7, 0);
+
+// Стены и пол первого этажа подъезда
+const hallFloor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 11), concreteMat); hallFloor.position.set(0, 0.05, 0);
+const hallWallL = new THREE.Mesh(new THREE.BoxGeometry(10, 8, 0.3), concreteMat); hallWallL.position.set(0, 4, -5.3);
+const hallWallR = new THREE.Mesh(new THREE.BoxGeometry(10, 8, 0.3), concreteMat); hallWallR.position.set(0, 4, 5.3);
+const hallBack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 8, 11), concreteMat); hallBack.position.set(-5, 4, 0);
+const hallLamp = new THREE.PointLight(0xd8e2dc, 10, 14); hallLamp.position.set(2, 3.2, 0);
+
+// Почтовые ящики на стене подъезда
+const mailBox = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.1, 1.4), new THREE.MeshStandardMaterial({ color: 0x2b4c6f, roughness: 0.7 }));
+mailBox.position.set(2.5, 1.5, -5.0);
+
+// Лестничный марш на 2-й этаж (подъём по Y от 0 до 3.5)
+for (let st = 0; st < 14; st++) {
+  const step = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 2.2), stairsMat);
+  step.position.set(1.2 - st * 0.32, 0.12 + st * 0.25, 0);
+  aptBuilding.add(step);
+}
+
+// Лестничная площадка 2-го этажа и входная дверь в квартиру
+const landing2 = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.25, 10.6), concreteMat);
+landing2.position.set(-3.2, 3.5, 0);
+const doorFrameL = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.6, 0.25), concreteMat); doorFrameL.position.set(-3.2, 5.3, -2.5);
+const doorFrameR = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.6, 0.25), concreteMat); doorFrameR.position.set(-4.0, 5.3, -2.5);
+
+aptBuilding.add(facadeL, facadeR, facadeTop, canopy, porchLight, hallFloor, hallWallL, hallWallR, hallBack, hallLamp, mailBox, landing2, doorFrameL, doorFrameR);
+aptBuilding.position.set(-11, 0, 14);
+scene.add(aptBuilding);
+
+// КВАРТИРА ГЕРОЯ НА 2-М ЭТАЖЕ (внутри здания: x = -14.2, y = 3.6, z = 8.5)
 const woodTex = makeMatteTex('#4a321f', '#332113', 3, 3);
 const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, bumpMap: woodTex, bumpScale: 0.08, roughness: 0.85 });
 const wallpaperTex = makeMatteTex('#2e2925', '#211d1a', 6, 4);
 const rWallMat = new THREE.MeshStandardMaterial({ map: wallpaperTex, roughness: 0.92, side: THREE.DoubleSide });
 
-const rFloor = new THREE.Mesh(new THREE.BoxGeometry(8, 0.2, 8), woodMat); rFloor.position.y = 0.05;
-const rBack = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 0.2), rWallMat); rBack.position.set(0, 2, -4);
-const rLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 8), rWallMat); rLeft.position.set(-4, 2, 0);
-const rRight = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 8), rWallMat); rRight.position.set(4, 2, 0);
-const rCeil = new THREE.Mesh(new THREE.BoxGeometry(8, 0.2, 8), rWallMat); rCeil.position.set(0, 4, 0);
-const plinth = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.18, 0.08), woodMat); plinth.position.set(0, 0.22, -3.86);
+const room = new THREE.Group();
+const rFloor = new THREE.Mesh(new THREE.BoxGeometry(7, 0.2, 7), woodMat); rFloor.position.y = 0;
+const rBack = new THREE.Mesh(new THREE.BoxGeometry(7, 3.8, 0.2), rWallMat); rBack.position.set(0, 1.9, -3.5);
+const rLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.8, 7), rWallMat); rLeft.position.set(-3.5, 1.9, 0);
+const rRight = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.8, 7), rWallMat); rRight.position.set(3.5, 1.9, 0);
+const rCeil = new THREE.Mesh(new THREE.BoxGeometry(7, 0.2, 7), rWallMat); rCeil.position.set(0, 3.8, 0);
 
+// Кровать в квартире
 const bedGroup = new THREE.Group();
-const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.4, 3.1), woodMat); bedFrame.position.y = 0.25;
-const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.15, 0.14), woodMat); headboard.position.set(0, 0.62, -1.5);
-const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.24, 2.95), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.95 })); mattress.position.y = 0.52;
-const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.16, 0.55), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.95 })); pillow.position.set(0, 0.68, -1.1);
-const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.26, 1.95), new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.95 })); blanket.position.set(0, 0.54, 0.45);
+const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.4, 3.0), woodMat); bedFrame.position.y = 0.25;
+const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 0.14), woodMat); headboard.position.set(0, 0.6, -1.45);
+const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.22, 2.85), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.95 })); mattress.position.y = 0.5;
+const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 0.5), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.95 })); pillow.position.set(0, 0.65, -1.05);
+const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.24, 1.85), new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.95 })); blanket.position.set(0, 0.52, 0.42);
 bedGroup.add(bedFrame, headboard, mattress, pillow, blanket);
-bedGroup.position.set(2.5, 0.1, -2.0);
+bedGroup.position.set(2.1, 0.1, -1.7);
 
+// Компьютерный стол 2000 года с ICQ в квартире
 const deskGroup = new THREE.Group();
-const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.15), woodMat); tableTop.position.y = 0.85;
-for (let lx of [-1.1, 1.1]) {
-  for (let lz of [-0.48, 0.48]) {
+const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 1.1), woodMat); tableTop.position.y = 0.85;
+for (let lx of [-1.0, 1.0]) {
+  for (let lz of [-0.45, 0.45]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.82, 0.08), woodMat);
     leg.position.set(lx, 0.41, lz); deskGroup.add(leg);
   }
 }
-
 const plasticMat = new THREE.MeshStandardMaterial({ color: 0xd6d1c4, roughness: 0.85 });
 const darkPlastic = new THREE.MeshStandardMaterial({ color: 0x2b2d30, roughness: 0.8 });
 
-const pcCase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.85), plasticMat); pcCase.position.set(0.85, 1.3, 0);
-const cdDrive = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.02), darkPlastic); cdDrive.position.set(0.85, 1.55, 0.43);
-const pwrLed = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0x00ff44 })); pwrLed.position.set(0.75, 1.15, 0.43);
-
-const monStand = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.4), plasticMat); monStand.position.set(-0.2, 0.93, -0.1);
-const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.72, 0.78), plasticMat); monitorBody.position.set(-0.2, 1.32, -0.12);
-
-const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.04, 0.28), plasticMat); keyboard.position.set(-0.2, 0.91, 0.34);
-const keysBlock = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.02, 0.22), darkPlastic); keysBlock.position.set(-0.2, 0.935, 0.34);
-const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.18), plasticMat); mouse.position.set(0.36, 0.91, 0.34);
-const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 14), new THREE.MeshStandardMaterial({ color: 0x8c2d19, roughness: 0.85 })); mug.position.set(-0.85, 0.97, 0.25);
+const pcCase = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.8, 0.82), plasticMat); pcCase.position.set(0.8, 1.29, 0);
+const cdDrive = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.02), darkPlastic); cdDrive.position.set(0.8, 1.54, 0.42);
+const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.7, 0.75), plasticMat); monitorBody.position.set(-0.2, 1.31, -0.1);
+const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.04, 0.26), plasticMat); keyboard.position.set(-0.2, 0.91, 0.34);
+const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.18), plasticMat); mouse.position.set(0.35, 0.91, 0.34);
 
 const icqCanvas = document.createElement('canvas'); icqCanvas.width = 512; icqCanvas.height = 384;
 const icqCtx = icqCanvas.getContext('2d');
@@ -171,16 +211,17 @@ function drawICQScreen(step) {
 }
 drawICQScreen(0);
 
-const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.56), new THREE.MeshBasicMaterial({ map: icqTex }));
-screenMesh.position.set(-0.2, 1.33, 0.28);
-deskGroup.add(tableTop, pcCase, cdDrive, pwrLed, monStand, monitorBody, keyboard, keysBlock, mouse, mug, screenMesh);
-deskGroup.position.set(-2.0, 0.1, -3.2);
+const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.54), new THREE.MeshBasicMaterial({ map: icqTex }));
+screenMesh.position.set(-0.2, 1.32, 0.28);
+deskGroup.add(tableTop, pcCase, cdDrive, monitorBody, keyboard, mouse, screenMesh);
+deskGroup.position.set(-1.7, 0.1, -2.7);
 
-const screenGlow = new THREE.PointLight(0x66ccff, 6, 6); screenGlow.position.set(-2.2, 1.4, -2.5);
-const roomLamp = new THREE.PointLight(0xffb703, 12, 14); roomLamp.position.set(0, 3.6, 0);
-
-room.add(rFloor, rBack, rLeft, rRight, rCeil, plinth, bedGroup, deskGroup, screenGlow, roomLamp);
+const roomLamp = new THREE.PointLight(0xffb703, 12, 14); roomLamp.position.set(0, 3.4, 0);
+room.add(rFloor, rBack, rLeft, rRight, rCeil, bedGroup, deskGroup, roomLamp);
+room.position.set(-14.2, 3.6, 8.2);
 scene.add(room);
+
+// 3. ЗАПАДНАЯ ОКРАИНА ГОРОДА (z = -65)
 const outskirts = new THREE.Group();
 for (let f = -7; f <= 7; f++) {
   const plank = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.3, 0.08), woodMat);
@@ -196,32 +237,7 @@ outskirts.add(railTop, railBot, barrel, endLamp);
 outskirts.position.set(0, 0, -65);
 scene.add(outskirts);
 
-const screamer = new THREE.Group();
-const sFur = new THREE.MeshStandardMaterial({ color: 0x060606, roughness: 0.85 });
-const sWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
-const sRed = new THREE.MeshBasicMaterial({ color: 0x800000 });
-
-const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 24), sFur);
-const sEarL = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 10), sFur); sEarL.position.set(-0.28, 0.52, 0); sEarL.rotation.z = 0.25;
-const sEarR = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 10), sFur); sEarR.position.set(0.28, 0.52, 0); sEarR.rotation.z = -0.25;
-
-const sEyeGeo = new THREE.SphereGeometry(0.15, 14, 14); sEyeGeo.scale(0.85, 1.4, 0.4);
-const sEyeL = new THREE.Mesh(sEyeGeo, sWhite); sEyeL.position.set(-0.18, 0.12, 0.42);
-const sEyeR = new THREE.Mesh(sEyeGeo, sWhite); sEyeR.position.set(0.18, 0.12, 0.42);
-const sPupL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), sFur); sPupL.position.set(-0.18, 0.12, 0.48);
-const sPupR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), sFur); sPupR.position.set(0.18, 0.12, 0.48);
-
-const sMouth = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 16), sRed); sMouth.rotation.x = Math.PI / 2; sMouth.position.set(0, -0.22, 0.38);
-const sTeethT = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.08), sWhite); sTeethT.position.set(0, -0.1, 0.45);
-const sTeethB = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.08), sWhite); sTeethB.position.set(0, -0.34, 0.45);
-
-const sClawL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 1.2, 10), sFur); sClawL.position.set(-0.55, -0.3, 0.3); sClawL.rotation.x = Math.PI / 2.2;
-const sClawR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 1.2, 10), sFur); sClawR.position.set(0.55, -0.3, 0.3); sClawR.rotation.x = Math.PI / 2.2;
-
-screamer.add(sHead, sEarL, sEarR, sEyeL, sEyeR, sPupL, sPupR, sMouth, sTeethT, sTeethB, sClawL, sClawR);
-screamer.visible = false;
-scene.add(screamer);
-
+// Звуки: шаги в подъезде, "О-о!" из ICQ и страшный скример
 let actx = null;
 function unlockAudio() {
   if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
@@ -239,20 +255,31 @@ function playICQSound() {
   o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + 0.36);
 }
 
-function playJumpscareSound() {
+function playScaryScream() {
   if (!actx) return;
   const t = actx.currentTime;
-  [110, 145, 290, 580, 920].forEach(freq => {
+  // Резкий низкий удар + пронзительный визг
+  const sub = actx.createOscillator(), subG = actx.createGain();
+  sub.type = 'sawtooth'; sub.frequency.setValueAtTime(85, t); sub.frequency.exponentialRampToValueAtTime(18, t + 1.4);
+  subG.gain.setValueAtTime(0.8, t); subG.gain.exponentialRampToValueAtTime(0.01, t + 1.5);
+  sub.connect(subG); subG.connect(actx.destination); sub.start(t); sub.stop(t + 1.5);
+
+  [320, 480, 740, 1180, 1650].forEach((freq, idx) => {
     const o = actx.createOscillator(), gn = actx.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t);
-    o.frequency.linearRampToValueAtTime(freq * 1.4, t + 1.2);
-    gn.gain.setValueAtTime(0.38, t); gn.gain.exponentialRampToValueAtTime(0.01, t + 1.4);
-    o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + 1.45);
+    o.type = idx % 2 === 0 ? 'sawtooth' : 'square';
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.linearRampToValueAtTime(freq * 1.45, t + 0.4);
+    o.frequency.linearRampToValueAtTime(freq * 0.85, t + 1.5);
+    gn.gain.setValueAtTime(0.35, t); gn.gain.exponentialRampToValueAtTime(0.005, t + 1.6);
+    o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + 1.65);
   });
 }
 
 const subEl = document.getElementById('sub');
 const fadeEl = document.getElementById('fade');
+const screamerOverlay = document.getElementById('screamerOverlay');
+const screamerImg = document.getElementById('screamerImg');
+
 function setSub(txt, col) {
   if (!txt) { subEl.style.display = 'none'; return; }
   subEl.style.display = 'block'; subEl.style.color = col || '#fff'; subEl.innerText = txt;
@@ -272,47 +299,75 @@ function animate(now) {
   const t = now * 0.01;
   camera.rotation.order = 'YXZ';
 
-  if (sec < 6) {
-    const z = 54 - sec * 7.5;
+  // ЭТАП 1 (0 - 5 сек): Идёт по улице к своему подъезду (до z = 14)
+  if (sec < 5) {
+    const z = 54 - sec * 8.0;
     camera.position.set(0, 1.7 + Math.abs(Math.sin(t * 1.2)) * 0.06, z);
     camera.rotation.set(0, 0, Math.sin(t * 0.6) * 0.015);
-    setSub('2000 год. Ночной город. Иду домой спать...', '#adb5bd');
-  } else if (sec < 10.5) {
+    setSub('2000 год. Ночной город. Подхожу к своему дому...', '#adb5bd');
+  }
+  // ЭТАП 2 (5 - 8.5 сек): Заходит в подъезд (x от 0 до -9.8, z = 14)
+  else if (sec < 8.5) {
+    const p = (sec - 5) / 3.5;
+    camera.position.set(-p * 9.8, 1.7 + Math.abs(Math.sin(t * 1.2)) * 0.05, 14);
+    camera.rotation.set(0, Math.PI / 2, 0);
+    setSub('Захожу в подъезд...', '#adb5bd');
+  }
+  // ЭТАП 3 (8.5 - 12 сек): Поднимается по лестнице на 2-й этаж и входит в квартиру
+  else if (sec < 12) {
+    const p = (sec - 8.5) / 3.5;
+    if (p < 0.6) {
+      const sp = p / 0.6;
+      camera.position.set(-9.8 - sp * 4.4, 1.7 + sp * 3.6, 14);
+      camera.rotation.set(0.15, Math.PI / 2, 0);
+      setSub('Поднимаюсь по лестнице на второй этаж...', '#adb5bd');
+    } else {
+      const sp = (p - 0.6) / 0.4;
+      camera.position.set(-14.2, 5.3, 14 - sp * 5.2);
+      camera.rotation.set(0, 0, 0);
+      setSub('Открываю дверь и захожу в квартиру...', '#fff');
+    }
+  }
+  // ЭТАП 4 (12 - 16 сек): Ложится в кровать в квартире и засыпает
+  else if (sec < 16) {
     roomLamp.intensity = 12;
-    camera.position.lerp(new THREE.Vector3(2.5, 1.05, -2.0), 0.1);
+    camera.position.lerp(new THREE.Vector3(-12.1, 4.65, 6.5), 0.12);
     camera.rotation.set(0.3, -0.5, 1.3);
-    setSub('Наконец-то кровать... Вырубаюсь...', '#8d99ae');
-    if (sec > 8.5) fadeEl.style.opacity = '1';
-  } else if (sec < 22) {
+    setSub('Ложусь спать... Вырубаюсь...', '#8d99ae');
+    if (sec > 14.2) fadeEl.style.opacity = '1';
+  }
+  // ЭТАП 5 (16 - 27.5 сек): Резко просыпается от ICQ и садится за стол с компом
+  else if (sec < 27.5) {
     fadeEl.style.opacity = '0';
     roomLamp.intensity = 2.0;
-    camera.position.lerp(new THREE.Vector3(-2.2, 1.38, -1.85), 0.12);
+    camera.position.lerp(new THREE.Vector3(-15.9, 4.98, 6.8), 0.14);
     camera.rotation.set(-0.04, 0, 0);
 
-    if (sec > 11.0 && !icq1) { icq1 = true; playICQSound(); drawICQScreen(1); setSub('Что за писк?! В ICQ кто-то пишет: «Пожалуйста, помоги мне!!»', '#ff4d4d'); }
-    if (sec > 14.0 && !icq2) { icq2 = true; playICQSound(); drawICQScreen(2); setSub('Пишу в ответ: «Ты где?!»', '#90e0ef'); }
-    if (sec > 16.5 && !icq3) { icq3 = true; playICQSound(); drawICQScreen(3); setSub('Ответ: «На окраине города, в западной части. Быстрее!»', '#ff4d4d'); }
-    if (sec > 19.5 && !icq4) { icq4 = true; playICQSound(); drawICQScreen(4); setSub('«Ладно, я выхожу...»', '#ffd166'); }
-  } else if (sec < 26.5) {
-    setSub('Западная окраина города... Никого нет, только старый забор...', '#adb5bd');
+    if (sec > 16.5 && !icq1) { icq1 = true; playICQSound(); drawICQScreen(1); setSub('Что за звук?! В ICQ пишут: «Пожалуйста, помоги мне!!»', '#ff4d4d'); }
+    if (sec > 19.5 && !icq2) { icq2 = true; playICQSound(); drawICQScreen(2); setSub('Отвечаю: «Где ты?!»', '#90e0ef'); }
+    if (sec > 22.0 && !icq3) { icq3 = true; playICQSound(); drawICQScreen(3); setSub('Ответ: «Западная окраина города. Быстрее!»', '#ff4d4d'); }
+    if (sec > 25.0 && !icq4) { icq4 = true; playICQSound(); drawICQScreen(4); setSub('«Ладно, я выхожу...»', '#ffd166'); }
+  }
+  // ЭТАП 6 (27.5 - 32 сек): Приехал на западную окраину города, оглядывается
+  else if (sec < 32) {
+    setSub('Западная окраина города... Никого нет...', '#adb5bd');
     camera.position.set(0, 1.7, -65);
-    camera.rotation.set(0, Math.sin((sec - 22) * 1.6) * 0.9, 0);
-  } else {
+    camera.rotation.set(0, Math.sin((sec - 27.5) * 1.6) * 0.9, 0);
+  }
+  // ЭТАП 7 (32+ сек): ОБОРАЧИВАЕТСЯ — РЕЗКИЙ СКРИМЕР С ТВОИМ ФОТО!
+  else {
     setSub('');
     camera.position.set(0, 1.7, -65);
     camera.rotation.set(0, Math.PI, 0);
 
-    screamer.visible = true;
-    const shakeX = (Math.random() - 0.5) * 0.14;
-    const shakeY = (Math.random() - 0.5) * 0.14;
-    screamer.position.set(shakeX, 1.72 + shakeY, -64.15);
-    screamer.rotation.y = 0;
+    screamerOverlay.style.display = 'flex';
+    const sx = (Math.random() - 0.5) * 34;
+    const sy = (Math.random() - 0.5) * 34;
+    screamerImg.style.transform = `translate(${sx}px, ${sy}px) scale(1.08)`;
 
     if (!scarePlayed) {
       scarePlayed = true;
-      playJumpscareSound();
-      endLamp.color.setHex(0xff0000);
-      endLamp.intensity = 45;
+      playScaryScream();
       document.getElementById('replayBtn').style.display = 'block';
     }
   }
